@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--home-domain--><script>(function(){
+var M={"quizpolice.pages.dev":"quizpolice.telarlabs.net","tixward.pages.dev":"tixward.telarlabs.net","drafttrail.pages.dev":"drafttrail.telarlabs.net","drafttrail-c4t.pages.dev":"drafttrail.telarlabs.net","pizarrapad.pages.dev":"pizarrapad.telarlabs.net","telarclips.pages.dev":"clips.telarlabs.net","telar-clips.pages.dev":"clips.telarlabs.net","telarlabs-home.pages.dev":"telarlabs.net","telar-stories.pages.dev":"stories.telarlabs.net"};
+var K=/^(pizarrapad|quizpolice|qp-|tixward|telar-tixward|drafttrail)/,KNOWN=["pizarrapad-images","drafttrail"],to=M[location.hostname];
+function lsKeys(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function dbNames(){if(!window.indexedDB)return Promise.resolve([]);if(indexedDB.databases)return indexedDB.databases().then(function(d){return d.map(function(x){return x.name}).filter(function(n){return K.test(n||"")})},function(){return []});return Promise.resolve([])}
+function dump(name){return new Promise(function(res){var rq=indexedDB.open(name);rq.onerror=function(){res(null)};rq.onsuccess=function(){var db=rq.result,N=[].slice.call(db.objectStoreNames),out=[];if(!N.length){db.close();return res(null)}
+ var tx=db.transaction(N,"readonly");N.forEach(function(n){var os=tx.objectStore(n),s={name:n,keyPath:os.keyPath,autoIncrement:os.autoIncrement,indexes:[].slice.call(os.indexNames).map(function(i){var x=os.index(i);return {name:i,keyPath:x.keyPath,unique:x.unique,multiEntry:x.multiEntry}}),items:[]};out.push(s);
+  var c=os.openCursor();c.onsuccess=function(){var r=c.result;if(r){s.items.push([r.primaryKey,r.value]);r.continue()}}});
+ tx.oncomplete=function(){db.close();res(out.some(function(s){return s.items.length})?{name:name,version:db.version,stores:out}:null)};tx.onerror=function(){res(null)}}})}
+function restore(d){return new Promise(function(res){var mk=function(db){d.stores.forEach(function(s){if(!db.objectStoreNames.contains(s.name)){var os=db.createObjectStore(s.name,s.keyPath==null?{autoIncrement:s.autoIncrement}:{keyPath:s.keyPath,autoIncrement:s.autoIncrement});s.indexes.forEach(function(x){os.createIndex(x.name,x.keyPath,{unique:x.unique,multiEntry:x.multiEntry})})}})};
+ var put=function(db){var N=d.stores.map(function(s){return s.name}).filter(function(n){return db.objectStoreNames.contains(n)});if(!N.length){db.close();return res()}var tx=db.transaction(N,"readwrite");
+  d.stores.forEach(function(s){if(N.indexOf(s.name)<0)return;var os=tx.objectStore(s.name);s.items.forEach(function(it){if(os.keyPath==null)os.put(it[1],it[0]);else os.put(it[1])})});tx.oncomplete=tx.onerror=function(){db.close();res()}};
+ var rq=indexedDB.open(d.name,d.version);rq.onupgradeneeded=function(){mk(rq.result)};rq.onsuccess=function(){put(rq.result)};
+ rq.onerror=function(e){e.preventDefault&&e.preventDefault();var r2=indexedDB.open(d.name);r2.onsuccess=function(){put(r2.result)};r2.onerror=function(){res()}}})}
+// ---- on the new address: receive work moved from an old address
+if(!to){if(/[?&]telar-move=1/.test(location.search)&&window.opener){var OK=Object.keys(M).map(function(h){return location.protocol+"//"+h});
+  addEventListener("message",function(e){if(OK.indexOf(e.origin)<0||!e.data||e.data.t!=="telar-move-data")return;var ls=e.data.ls||{},clash=Object.keys(ls).filter(function(k){var v=null;try{v=localStorage.getItem(k)}catch(x){}return v!==null&&v!==ls[k]});
+   var all=!clash.length||confirm("This new address already has some saved work. Replace it with the work from the old address?\n\nOK = use the old address’s work. Cancel = keep both where possible.");
+   try{Object.keys(ls).forEach(function(k){if(all||localStorage.getItem(k)===null)localStorage.setItem(k,ls[k])})}catch(x){}
+   Promise.all((e.data.idb||[]).map(restore)).then(function(){try{e.source.postMessage({t:"telar-move-done"},e.origin)}catch(x){}location.replace(e.data.path||"/")})});
+  window.opener.postMessage({t:"telar-move-ready"},"*")}return}
+// ---- on an old address
+var url=location.protocol+"//"+to+location.pathname+location.search+location.hash,go=function(){location.replace(url)};
+try{if(localStorage.getItem("telar-moved")){go();return}}catch(e){}
+var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!names.length){go();return}
+ var show=function(){try{if(sessionStorage.getItem("telar-stay"))return}catch(e){}
+  var b=document.createElement("div");b.setAttribute("role","dialog");b.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483646;max-width:560px;margin:0 auto;background:#fff;color:#14181f;border:1px solid #d9dde5;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:16px 18px;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif";
+  b.innerHTML='<b style="font-size:17px">We have a new address: '+to+'</b><p style="margin:6px 0 12px">Your saved work is on this old address. Move it to the new one, so it’s there next time.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="mv" style="background:#1d6b4f;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer">Move my work and go there</button><button data-a="go" style="background:#fff;border:1px solid #c8ccd4;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer">Go without it</button><button data-a="no" style="background:none;border:0;padding:10px 6px;font:inherit;color:#5b6474;cursor:pointer;text-decoration:underline">Not now</button></div><p data-m style="margin:10px 0 0;color:#5b6474;display:none"></p>';
+  document.body.appendChild(b);var msg=function(t){var p=b.querySelector("[data-m]");p.style.display="block";p.textContent=t};
+  b.querySelector('[data-a="no"]').onclick=function(){try{sessionStorage.setItem("telar-stay","1")}catch(e){}b.remove()};
+  b.querySelector('[data-a="go"]').onclick=go;
+  b.querySelector('[data-a="mv"]').onclick=function(){var w=window.open(location.protocol+"//"+to+"/?telar-move=1");if(!w){msg("Your browser blocked the new tab. Allow pop-ups for this site, then try again.");return}msg("Moving your work…");
+   addEventListener("message",function(e){if(e.origin!==location.protocol+"//"+to||!e.data)return;
+    if(e.data.t==="telar-move-ready")Promise.all(names.map(dump)).then(function(idb){w.postMessage({t:"telar-move-data",ls:lsKeys(),idb:idb.filter(Boolean),path:location.pathname+location.search+location.hash},location.protocol+"//"+to)});
+    if(e.data.t==="telar-move-done"){try{localStorage.setItem("telar-moved","1")}catch(x){}msg("✓ Moved. Your work is now at "+to+".");setTimeout(go,1500)}})}};
+ if(document.body)show();else addEventListener("DOMContentLoaded",show)})})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily 5-Minute Writing Prompt: Free Quick Write for Students | DraftTrail</title>
+<meta name="description" content="A new writing prompt every day for elementary, middle and high school. Set a 3, 5 or 10-minute timer, write, and build a writing streak. A ready-made bell-ringer for teachers.">
+<link rel="canonical" href="https://drafttrail.telarlabs.net/daily-write/">
+<meta property="og:title" content="Daily 5-Minute Writing Prompt: Free Quick Write for Students | DraftTrail"><meta property="og:description" content="A new writing prompt every day for elementary, middle and high school. Set a 3, 5 or 10-minute timer, write, and build a writing streak. A ready-made bell-ringer for teachers."><meta property="og:url" content="https://drafttrail.telarlabs.net/daily-write/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#1F3F7A">
+<link rel="preload" href="/assets/fonts/public-sans-400.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/site.css?v=609953a6">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4326677240395780" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <span class="tl-wrap"><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="20" height="26" rx="3" fill="#1F3F7A"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="23" r="6" fill="#C3303A"/><path d="M21.5 23l1.8 1.8 3.2-3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DraftTrail</span></a><a class="tl-by" href="https://telarlabs.net" title="Telar Labs home"><span>by </span>Telar Labs</a><style>.tl-wrap{display:flex;align-items:center;min-width:0}.tl-by{margin-left:10px;font-size:13px;font-weight:500;line-height:1;color:inherit;opacity:.65;text-decoration:none;white-space:nowrap;flex:none}.tl-by:hover{opacity:1;text-decoration:underline}@media(max-width:560px){.tl-wrap{flex-direction:column;align-items:flex-start}.tl-by{margin:3px 0 0;font-size:11.5px}}</style></span>
+  <nav class="nav"><a class="nav-tools" href="/tools/">🧰 More free tools</a><a href="/how-it-works/">How it works</a><a href="/set-up/">Set up a task</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a></nav>
+  <a class="btn btn-ghost btn-sm" href="/write/">Start writing</a><a class="btn btn-sm" href="/review/">Review files</a>
+</div></header>
+<main>
+<article class="wrap prose"><h1>Today’s 5-minute write</h1><p class="lead">A new writing prompt every day. Set the timer, write without stopping, and build a writing streak. Great as a bell-ringer at the start of class.</p><div class="dw" id="dw">
+ <div class="dw-stage" id="dwStage"><button type="button" class="dw-fs" id="dwFs">⛶ Show on projector</button>
+  <div class="dw-date" id="dwDate"></div>
+  <div class="dw-q" id="dwQ"></div>
+  <div class="dw-timer" id="dwTime">5:00</div>
+  <button type="button" class="dw-start" id="dwStart">▶ Start timer</button>
+ </div>
+ <div class="dw-ctl">
+  <div class="dw-seg" id="dwBand"><button type="button" data-v="Elementary">Elementary</button><button type="button" data-v="Middle school">Middle school</button><button type="button" data-v="High school">High school</button></div>
+  <div class="dw-seg" id="dwMin"><button type="button" data-v="3">3 min</button><button type="button" data-v="5">5 min</button><button type="button" data-v="10">10 min</button></div>
+  <button type="button" class="dw-o" id="dwOther">🔀 Another prompt</button>
+ </div>
+ <textarea id="dwText" placeholder="Start typing (or tap Start timer). Don’t stop to fix mistakes, just keep writing!" spellcheck="true"></textarea>
+ <div class="dw-bar"><span id="dwWords">0 words</span><span class="dw-streak" id="dwStreak"></span><button type="button" class="dw-go" id="dwSave">✓ Save to my journal</button></div>
+ <p class="dw-msg" id="dwMsg" hidden></p>
+ <details class="dw-j" id="dwJ"><summary id="dwJSum">📓 My writing journal</summary><div id="dwJList"></div><button type="button" class="dw-o" id="dwJDl">⬇ Download my journal</button></details>
+</div>
+<style>
+.dw{margin:8px 0 34px}
+.dw-stage{position:relative;background:var(--brand);color:#fff;border-radius:18px;padding:46px 22px 24px;text-align:center}
+.dw-stage:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:6vh 7vw;border-radius:0}
+.dw-fs{position:absolute;top:12px;right:12px;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.dw-date{font-size:14px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.dw-q{font-family:var(--head);font-weight:800;font-size:clamp(22px,3.4vw,34px);line-height:1.25;margin:12px auto 14px;max-width:860px}
+.dw-stage:fullscreen .dw-q{font-size:clamp(32px,5vw,64px)}
+.dw-timer{font-family:var(--head);font-weight:800;font-size:clamp(36px,6vw,56px);font-variant-numeric:tabular-nums}
+.dw-stage:fullscreen .dw-timer{font-size:clamp(56px,10vw,120px);margin-top:3vh}
+.dw-timer.end{color:#FFD27A}
+.dw-start{margin-top:10px;font:inherit;font-weight:700;font-size:16px;background:#fff;color:var(--brand);border:0;border-radius:999px;padding:9px 20px;cursor:pointer}.dw-start[hidden]{display:none}
+.dw-stage:fullscreen .dw-start{font-size:22px;padding:12px 28px;align-self:center}
+.dw-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:14px 0}
+.dw-seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;flex-wrap:wrap}
+.dw-seg button{border:0;background:none;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}.dw-seg button.on{background:var(--brand);color:#fff}
+.dw-o{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer}
+.dw textarea{width:100%;min-height:220px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;font:18px/1.6 var(--body);box-sizing:border-box;background:#fff}
+.dw textarea:focus{outline:none;border-color:var(--brand)}
+.dw-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px;font-weight:700}
+.dw-streak{color:#B45309}
+.dw-go{margin-left:auto;font:inherit;font-weight:700;border:0;background:var(--brand);color:#fff;border-radius:999px;padding:10px 18px;cursor:pointer}
+.dw-msg{background:#E3F4EA;color:#1D6B40;border-radius:12px;padding:12px 14px;font-weight:600}
+.dw-j{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--card)}
+.dw-j summary{cursor:pointer;font-weight:700}
+.dw-e{border-top:1px solid var(--line);padding:10px 0}.dw-e b{display:block;font-size:14px}.dw-e p{margin:4px 0 0;white-space:pre-wrap;font-size:15px}.dw-e small{color:var(--muted)}
+</style>
+<script>(function(){
+var P={"Elementary": ["Write about a day when your pet could talk for one hour. What did it say?", "You find a tiny door at the bottom of a tree. What happens when you open it?", "Tell about a time you helped someone. How did it feel?", "Your shoes can take you anywhere for one day. Where do you go?", "A friendly dragon moves in next door. Write about your first day as neighbors.", "Write about the best birthday you can imagine.", "Should students have homework on weekends? Give three reasons.", "Convince your family to adopt a pet. What kind, and why?", "Should recess be longer? Write to your principal.", "Which is the best season of the year? Persuade a friend.", "Should kids be allowed to choose their own bedtime? Explain your view.", "Write a letter asking your town to build a new playground.", "What is the best book you have read? Why should others read it?", "Which animal would make the best class pet? Why?", "What is the most important rule at school? Explain why.", "Is it better to be a kid or a grown-up? Tell why you think so.", "What is your favorite food, and why is it the best?", "Should every school have a garden? Share your opinion.", "Explain how to make your favorite sandwich, step by step.", "Describe how a seed grows into a plant.", "Teach a younger student how to play your favorite game.", "Explain why we need to sleep.", "Describe what a firefighter does during a day.", "Explain how to take care of a pet fish, dog or cat.", "Describe your favorite place at home using all five senses.", "Describe a rainy day so the reader feels like they are there.", "Describe the most delicious meal you have ever eaten.", "Describe a busy market or store.", "Describe your best friend without saying their name.", "Describe what you see, hear and smell at the beach or in a park.", "What made you smile today?", "Write about something new you learned this week.", "Who is someone you are thankful for, and why?", "What is something you are getting better at?", "If you could give your teacher one gift, what would it be?", "Write about a mistake you made and what you learned from it."], "Middle school": ["Write about a time you had to make a hard choice. What did you decide, and why?", "You wake up and everyone can hear your thoughts. Tell the story of that day.", "A message in a bottle washes up on the beach, addressed to you. What does it say, and what do you do?", "Write about the first time you tried something you were afraid of.", "Your class goes on a field trip, and the bus takes a wrong turn into the past. What happens?", "Tell a story about a lost object and how it found its way home.", "Should schools start later in the morning? Use reasons and examples.", "Should students be allowed to use phones during lunch? Argue your position.", "Should every student learn a second language? Persuade your school board.", "Are video games good for learning? Make your case.", "Should school uniforms be required? Argue for or against.", "Convince your community to start a recycling or composting program.", "What is one invention the world could not live without? Explain.", "Is it better to read the book or watch the movie first? Why?", "Which subject should every student study, and why?", "What makes someone a good friend? Share your opinion with examples.", "Should teens have a part-time job during the school year? Explain your view.", "Which historical figure would you most like to meet, and why?", "Explain how the water cycle works.", "Describe the causes and effects of an earthquake.", "Explain how to stay safe online, with three main tips.", "Describe a holiday or tradition from your culture to someone who has never seen it.", "Explain how a bill becomes a law in your country.", "Describe how volcanoes form and why they erupt.", "Describe a city street at night.", "Describe a storm from inside a small house.", "Describe your school cafeteria at lunchtime.", "Describe a place that feels peaceful to you.", "Describe an old object in your home and the story it seems to tell.", "Describe the first snowfall, or the hottest day of the year.", "What is one goal you want to reach this year, and what is your first step?", "Write about a time you changed your mind about something.", "What does being a good classmate look like?", "Describe a challenge you are facing and three ways to handle it.", "What is something you wish adults understood about people your age?", "Look back on this term. What are you proud of?"], "High school": ["Write about a moment that changed how you saw a family member.", "A stranger hands you a key and says, “You’ll know when to use it.” Tell what happens next.", "Write a story that takes place entirely in one elevator ride.", "Tell the story of a disagreement from the other person’s point of view.", "Write about a small decision that turned out to matter more than you expected.", "In 2050, a teenager finds an old smartphone in an attic. Tell their story.", "Should voting age be lowered to 16? Argue your position with evidence.", "Should students be allowed to use AI tools for homework? Make your case.", "Is social media doing more harm than good to teenagers? Take a side.", "Should community service be required to graduate? Argue for or against.", "Should cities ban cars from downtown areas? Persuade your city council.", "Is a four-day school week a good idea? Make a convincing argument.", "What is the most important skill school should teach that it doesn’t? Explain.", "Is it more important to be liked or respected? Defend your view.", "Should people be judged by their past mistakes? Share your opinion.", "What is one change that would improve your community the most?", "Does technology make people more or less connected? Explain.", "Is success more about talent or effort? Give your opinion with examples.", "Explain how vaccines help the body fight disease.", "Describe the main causes of climate change and their effects.", "Explain how compound interest works, with an example.", "Describe how a major invention changed daily life.", "Explain how social media algorithms decide what you see.", "Describe the process of applying to college or for a first job.", "Describe a crowded train station from the point of view of someone waiting for a person they miss.", "Describe an abandoned building as nature takes it back.", "Describe a family gathering using only sounds and smells.", "Describe a place you have only seen in a photograph.", "Describe a moment of silence in a usually noisy place.", "Describe your neighborhood as it might look in 50 years.", "What is a belief you hold that has changed in the last year? Why?", "Write a letter to yourself five years from now.", "What did a failure teach you that success could not?", "Which piece of advice has stayed with you, and why?", "Reflect on how you study best. What works, and what doesn’t?", "What kind of person do you want to be known as?"]},$=function(i){return document.getElementById(i)};
+function get(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ymd(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var S=get('drafttrail-daily',{band:'Middle school',min:5,journal:[],draft:{}});S.journal=S.journal||[];S.draft=S.draft||{};
+var today=ymd(),dayN=Math.floor(new Date(today+'T00:00:00').getTime()/864e5),shift=0;
+function prompt(){var L=P[S.band]||P['Middle school'];return L[((dayN*7+shift*3)%L.length+L.length)%L.length]}
+var start=0,timer=0,left=S.min*60;
+function fmt(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function words(){var t=$('dwText').value.trim();return t?t.split(/\s+/).length:0}
+function streak(){var d=S.journal.map(function(x){return x.d}),n=0,c=new Date();if(d.indexOf(ymd(c))<0)c.setDate(c.getDate()-1);while(d.indexOf(ymd(c))>-1){n++;c.setDate(c.getDate()-1)}return n}
+function ui(){
+ [].forEach.call($('dwBand').children,function(b){b.classList.toggle('on',b.dataset.v===S.band)});
+ [].forEach.call($('dwMin').children,function(b){b.classList.toggle('on',+b.dataset.v===S.min)});
+ $('dwDate').textContent=(shift?'Bonus prompt · ':'Prompt of the day · ')+new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+ $('dwQ').textContent=prompt();
+ if(!start){left=S.min*60;$('dwTime').textContent=fmt(left);$('dwTime').classList.remove('end');$('dwStart').hidden=false}
+ var k=streak();$('dwStreak').textContent=k?'🔥 '+k+'-day streak':'';
+ $('dwWords').textContent=words()+' words';
+ var J=S.journal.slice().reverse();$('dwJSum').textContent='📓 My writing journal ('+J.length+')';
+ $('dwJList').innerHTML=J.length?J.slice(0,60).map(function(x){return'<div class="dw-e"><b>'+esc(x.q)+'</b><small>'+new Date(x.d+'T00:00:00').toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})+' · '+x.w+' words</small><p>'+esc(x.t)+'</p></div>'}).join(''):'<p class="note">Your saved writes will appear here. They stay on this device.</p>';
+}
+function tick(){left=Math.max(0,S.min*60-Math.floor((Date.now()-start)/1000));$('dwTime').textContent=left?fmt(left):'Time’s up!';if(!left){clearInterval(timer);$('dwTime').classList.add('end');try{var A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=660;o.connect(g);g.connect(A.destination);g.gain.setValueAtTime(.2,A.currentTime);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+1.2);o.start();o.stop(A.currentTime+1.2)}catch(e){}}}
+function go(){if(start)return;start=Date.now();timer=setInterval(tick,250);$('dwStart').hidden=true}
+$('dwStart').onclick=go;
+$('dwText').addEventListener('input',function(){if(!start&&this.value.trim())go();$('dwWords').textContent=words()+' words';S.draft={d:today,q:prompt(),t:this.value};put('drafttrail-daily',S)});
+$('dwBand').onclick=function(e){var v=e.target.dataset.v;if(!v||start)return;S.band=v;shift=0;put('drafttrail-daily',S);ui()};
+$('dwMin').onclick=function(e){var v=+e.target.dataset.v;if(!v||start)return;S.min=v;put('drafttrail-daily',S);ui()};
+$('dwOther').onclick=function(){if(start&&!confirmReset())return;shift++;ui()};
+function confirmReset(){clearInterval(timer);start=0;return true}
+$('dwSave').onclick=function(){var t=$('dwText').value.trim();if(!t){$('dwText').focus();return}
+ S.journal.push({d:today,q:prompt(),t:t,w:words(),m:start?Math.round((Date.now()-start)/60000):0});S.draft={};put('drafttrail-daily',S);
+ clearInterval(timer);start=0;$('dwText').value='';var k=streak();
+ $('dwMsg').hidden=false;$('dwMsg').innerHTML='Saved! '+(k>1?'🔥 That’s '+k+' days in a row. ':'')+'Come back tomorrow for a new prompt. Want to turn it into a full piece? <a href="/write/?task='+encodeURIComponent(S.journal[S.journal.length-1].q.slice(0,140))+'">Keep writing in DraftTrail →</a>';ui()};
+$('dwJDl').onclick=function(){var txt=S.journal.map(function(x){return x.d+'\n'+x.q+'\n\n'+x.t+'\n\n----------\n'}).join('\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='my-writing-journal.txt';document.body.appendChild(a);a.click();a.remove()};
+$('dwFs').onclick=function(){var t=$('dwStage');if(document.fullscreenElement)document.exitFullscreen();else if(t.requestFullscreen)t.requestFullscreen();else if(t.webkitRequestFullscreen)t.webkitRequestFullscreen()};
+document.addEventListener('fullscreenchange',function(){$('dwFs').textContent=document.fullscreenElement?'✕ Exit':'⛶ Show on projector'});
+if(S.draft&&S.draft.d===today&&S.draft.t){$('dwText').value=S.draft.t}
+ui();
+})();</script><h2>How the 5-minute write works</h2>
+<ol><li><b>Read today’s prompt.</b> There’s a new one every day for elementary, middle and high school. Tap <b>Another prompt</b> if you’d like a different one.</li>
+<li><b>Start typing.</b> The timer starts with your first word, or tap <b>Start timer</b>. Don’t stop to fix spelling or find the perfect word. Just keep going until time’s up.</li>
+<li><b>Save it to your journal.</b> Your writes stay on this device, and your streak grows each day you write. Download your journal any time.</li></ol>
+<h2>Why quick daily writing works</h2>
+<p>Short, regular writing builds fluency the way daily reading builds reading skill. When the goal is to keep the pen moving rather than to be perfect, students write more, worry less, and find their ideas as they go. Five minutes is short enough to fit any lesson and long enough to fill half a page.</p>
+<h2>For teachers: a ready-made bell-ringer</h2>
+<ul><li>Tap <b>Show on projector</b> as students come in. The prompt and a big timer fill the screen.</li>
+<li>Students write in their notebooks, or on this page on their own devices.</li>
+<li>Invite two or three volunteers to read a favorite sentence aloud.</li>
+<li>Want to grade it, or see how it was written? Make it a task with <a href="/set-up/">Set up a task</a>, and students hand in a DraftTrail file you can replay.</li></ul>
+<p>Looking for more ideas? Browse over 100 <a href="/prompts/">writing prompts by type and grade</a>.</p></article>
+</main>
+<footer class="foot"><div class="wrap foot-in">
+  <div><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="20" height="26" rx="3" fill="#1F3F7A"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="23" r="6" fill="#C3303A"/><path d="M21.5 23l1.8 1.8 3.2-3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DraftTrail</span></a><p class="muted">Free writing-process recorder for students and teachers. Part of the Telar Labs teacher tools.</p></div>
+  <div class="foot-cols">
+    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/daily-write/">Daily 5-minute write</a><a href="/my-tasks/">My tasks (teachers)</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
+    <div><h4><a href="https://telarlabs.net" style="color:inherit;margin:0">Telar Labs</a></h4><a href="https://telarlabs.net">Telar Labs home</a><a href="https://telarlabs.net/guides/">Telar Labs guides</a><a href="/about/">About</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a><a href="/contact/">Contact</a></div>
+  </div>
+</div><div class="wrap family"><span class="family-h"><a href="https://telarlabs.net">More from Telar Labs</a>:</span><a class="app-telarclips" href="https://clips.telarlabs.net" title="Free motion backgrounds and illustrated scenes for class videos, greetings and school programs.">Telar Clips</a><a class="app-pizarrapad" href="https://pizarrapad.telarlabs.net" title="Free online whiteboard, blackboard and greenboard for the classroom projector.">PizarraPad</a><a class="app-quizpolice" href="https://quizpolice.telarlabs.net" title="Free quiz monitor that shows you when students leave an online quiz.">QuizPolice</a><a class="app-tixward" href="https://tixward.telarlabs.net" title="Event tickets and free bookings for courts and rooms, paid directly to organizers. Free for most events.">Tixward</a></div><div class="wrap fine">&copy; 2026 Telar Labs.</div></footer>
+</body>
+</html>

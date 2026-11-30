@@ -69,7 +69,7 @@ def page(path, title, desc, body):
 <footer class="foot"><div class="wrap foot-in">
   <div><a class="logo" href="/">{LOGO}<span>{E(NAME)}</span></a><p class="muted">Free writing-process recorder for students and teachers. Part of the {E(ST)} teacher tools.</p></div>
   <div class="foot-cols">
-    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
+    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/daily-write/">Daily 5-minute write</a><a href="/my-tasks/">My tasks (teachers)</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
     <div><h4><a href="https://telarlabs.net" style="color:inherit;margin:0">{E(ST)}</a></h4><a href="https://telarlabs.net">Telar Labs home</a><a href="https://telarlabs.net/guides/">Telar Labs guides</a><a href="/about/">About</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a><a href="/contact/">Contact</a></div>
   </div>
 </div>{family_row()}<div class="wrap fine">&copy; {date.today().year} {E(ST)}.</div></footer>
@@ -94,7 +94,7 @@ def home():
   <div><p class="eyebrow">Free · No accounts · Nothing uploaded</p>
   <h1>See how the writing was made</h1>
   <p class="hero-sub">In the age of AI, the finished essay isn't enough. DraftTrail records the writing process: typing, pauses, revisions and pastes, so teachers can replay it and students can prove their work is their own.</p>
-  <div class="cta"><a class="btn btn-big" href="/write/">Start writing</a><a class="btn btn-ghost btn-big" href="/set-up/">Teachers: set up a task</a><a class="btn btn-ghost btn-big" href="/review/">Review files</a><a class="btn btn-ghost btn-big" href="/tools/">🧰 More free tools</a></div></div>
+  <div class="cta"><a class="btn btn-big" href="/write/">Start writing</a><a class="btn btn-ghost btn-big" href="/set-up/">Teachers: set up a task</a><a class="btn btn-ghost btn-big" href="/daily-write/">✏️ Today’s 5-minute write</a><a class="btn btn-ghost btn-big" href="/review/">Review files</a><a class="btn btn-ghost btn-big" href="/tools/">🧰 More free tools</a></div></div>
   <div class="mock"><div class="mrow"><b>Emma Johnson</b><span class="pill p-lock">2 to review</span></div>
    <div class="mlist"><div><span>Pasted 76 words at 2:41</span></div><div><span>58% of the essay was pasted</span></div></div>
    <div class="mchips"><span class="c-info">212<br><small>Words</small></span><span class="c-bad">58%<br><small>Pasted</small></span><span class="c-warn">4:10<br><small>Active</small></span><span class="c-ok">1<br><small>Session</small></span></div></div>
@@ -114,10 +114,12 @@ def home():
 
 SETUP = r'''
 <h1>Set up a writing task</h1>
-<p class="lead">Choose how your students will write. Both are free, and students don't need accounts.</p>
+<p class="note"><a href="/my-tasks/">🗂 My tasks</a>: see every task you’ve made, share links again and track your review progress.</p><p class="lead">Choose how your students will write. Both are free, and students don't need accounts.</p>
 <style>#su [hidden]{display:none!important}#su .field{display:flex;flex-direction:column;gap:6px;font-weight:600}#su input#suTask,#su input#suLink{width:100%;min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400;box-sizing:border-box}#su fieldset{min-width:0}#su select,#su textarea{width:100%;box-sizing:border-box;max-width:100%}#su{background:#fff;border:1px solid #e2e6ee;border-radius:14px;padding:18px}</style>
 <form id="su" class="panel pad" style="display:flex;flex-direction:column;gap:14px;max-width:720px">
   <label class="field"><span>Assignment</span><input id="suTask" maxlength="140" placeholder="e.g. Short answer: Why do leaves change color?" required></label>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><label class="field"><span>Class <span class="note">(optional)</span></span><input id="suCls" maxlength="40" list="suClsList" placeholder="e.g. Grade 8 Mabini" style="min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400"><datalist id="suClsList"></datalist></label>
+  <label class="field"><span>Due <span class="note">(optional)</span></span><input id="suDue" type="date" style="min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400"></label></div>
   <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:0">
     <legend><b>How will students write?</b></legend>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="radio" name="mode" value="own" checked style="margin-top:5px"><span><b>On their own: homework, or class without live monitoring</b><br><span class="note">Students get a link, write, and hand in a .drafttrail file. Nothing is uploaded. You review the files afterwards.</span></span></label>
@@ -136,7 +138,8 @@ SETUP = r'''
   <div id="suOut" hidden style="display:flex;flex-direction:column;gap:8px">
     <b>Share this link with your students:</b>
     <input id="suLink" readonly style="min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font:inherit">
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="suCopy">Copy link</button><a class="btn btn-ghost" href="/review/">Open the review page</a></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="suCopy">Copy link</button><a class="btn btn-ghost" href="/my-tasks/">🗂 See it in My tasks</a><a class="btn btn-ghost" href="/review/">Open the review page</a></div>
+    <span class="note" id="suSaved"></span>
     <span class="note">Ask students to hand in the .drafttrail file with their work, for example in Google Classroom.</span>
   </div>
 </form>
@@ -154,7 +157,15 @@ $('#su').onsubmit=e=>{e.preventDefault();const t=$('#suTask').value.trim();if(!t
  const q=new URLSearchParams({task:t}); if($('#suRules').checked) q.set('rules','1');
  if($('#suStyle').value) q.set('style',$('#suStyle').value); if(parseInt($('#suWords').value)>0) q.set('words',parseInt($('#suWords').value));
  const sec=$('#suSecT').value==='custom'?$('#suSec').value.split('\n').map(x=>x.trim()).filter(Boolean).join('|'):$('#suSecT').value; if(sec) q.set('sections',sec);
- const u=location.origin+'/write/?'+q.toString();$('#suLink').value=u;$('#suOut').hidden=false;$('#suLink').select();};
+ const u=location.origin+'/write/?'+q.toString();$('#suLink').value=u;$('#suOut').hidden=false;$('#suLink').select();
+ try{const L=JSON.parse(localStorage.getItem('drafttrail-tasks')||'[]'),cls=$('#suCls').value.trim(),due=$('#suDue').value,ex=L.find(x=>x.link===u&&(x.cls||'')===cls);
+  if(ex){ex.due=due||ex.due}else L.unshift({id:'t'+Date.now().toString(36),title:t,cls:cls,due:due,link:u,created:Date.now()});
+  localStorage.setItem('drafttrail-tasks',JSON.stringify(L));$('#suSaved').textContent='Saved to My tasks on this device.'}catch(e){}};
+try{const L=JSON.parse(localStorage.getItem('drafttrail-tasks')||'[]');$('#suClsList').innerHTML=[...new Set(L.map(x=>x.cls).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
+ const from=new URLSearchParams(location.search).get('from'),x=from&&L.find(y=>y.id===from);
+ if(x){const q=new URL(x.link).searchParams;$('#suTask').value=x.title;$('#suRules').checked=q.has('rules');if(q.get('style'))$('#suStyle').value=q.get('style');if(q.get('words'))$('#suWords').value=q.get('words');
+  const sec=q.get('sections');if(sec){const o=[...$('#suSecT').options].find(o=>o.value===sec);if(o)$('#suSecT').value=sec;else{$('#suSecT').value='custom';$('#suSecRow').hidden=false;$('#suSec').value=sec.split('|').join('\n')}}
+  $('#suCls').value='';$('#suCls').focus();$('#suCls').placeholder='Which class is this for?'}}catch(e){}
 $('#suCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#suLink').value);$('#suCopy').textContent='Copied ✓'}catch(e){$('#suLink').select()}setTimeout(()=>$('#suCopy').textContent='Copy link',2000)};
 })();
 </script>'''
@@ -259,7 +270,7 @@ def pages():
 
 def extras():
     open(os.path.join(PUB, 'favicon.svg'), 'w').write(LOGO.replace('class="logo-mark" ', 'xmlns="http://www.w3.org/2000/svg" '))
-    urls = ['/', '/how-it-works/', '/set-up/', '/for-teachers/', '/faq/', '/guides/'] + [f'/guides/{g["slug"]}/' for g in GUIDES] + ['/practice/word-choice/', '/tools/word-counter/', '/tools/readability-checker/', '/tools/typing-test/', '/tools/', '/prompts/'] + [f'/prompts/{t["slug"]}/' for t in PTYPES] + ['/about/', '/privacy/', '/terms/', '/contact/']
+    urls = ['/', '/daily-write/', '/how-it-works/', '/set-up/', '/for-teachers/', '/faq/', '/guides/'] + [f'/guides/{g["slug"]}/' for g in GUIDES] + ['/practice/word-choice/', '/tools/word-counter/', '/tools/readability-checker/', '/tools/typing-test/', '/tools/', '/prompts/'] + [f'/prompts/{t["slug"]}/' for t in PTYPES] + ['/about/', '/privacy/', '/terms/', '/contact/']
     open(os.path.join(PUB, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{URL}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     open(os.path.join(PUB, 'robots.txt'), 'w').write(f'User-agent: *\nDisallow: /write/\nDisallow: /review/\nDisallow: /cdn-cgi/\n\nUser-agent: Mediapartners-Google\nAllow: /\n\nSitemap: {URL}/sitemap.xml\n')
     if CFG['adsense_client']:
@@ -301,7 +312,9 @@ PT_CSS = ('<style>.ptable{width:100%;border-collapse:collapse;font-size:15px;mar
           '.plist a{flex:none;font-weight:700;white-space:nowrap}.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}'
           '.ptiles a{display:block;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);text-decoration:none;color:var(--fg)}.ptiles b{display:block;font-size:19px;color:var(--brand);margin-bottom:4px}'
           '@media(max-width:560px){.plist li{flex-direction:column;align-items:flex-start}}</style>')
-TILES = [('⌨️', 'Typing speed test', '/tools/typing-test/', 'Check your words per minute and accuracy in 15 seconds to 2 minutes, then challenge a friend.', 'New'),
+TILES = [('✏️', 'Daily 5-minute write', '/daily-write/', 'A new writing prompt every day, a timer and a writing streak. Perfect as a bell-ringer.', 'New'),
+         ('🗂', 'My tasks (for teachers)', '/my-tasks/', 'All your writing tasks in one place: links, due dates and how many files you’ve checked.', 'New'),
+         ('⌨️', 'Typing speed test', '/tools/typing-test/', 'Check your words per minute and accuracy in 15 seconds to 2 minutes, then challenge a friend.', ''),
          ('🔢', 'Word counter', '/tools/word-counter/', 'Count words, characters, sentences and paragraphs, with reading and speaking time.', ''),
          ('📖', 'Readability checker', '/tools/readability-checker/', 'See the grade level of your writing and spot long, hard sentences.', ''),
          ('🎯', 'Word Choice Check', '/practice/word-choice/', 'A quick game for commonly confused words: affect or effect, fewer or less and more.', 'Game'),
@@ -334,12 +347,20 @@ def wtools():
               f'<h2>For teachers</h2><p>Share a prompt’s <b>Write this</b> link with your class, or use <a href="/set-up/">Set up a task</a> to add a time limit. Students hand in a file you can replay to see how the writing was built.</p>'
               f'<h2>More prompts</h2><ul>{others}</ul>')
 
+from teacher_home import MYTASKS, MYTASKS_TEXT, DAILY_HEAD, DAILY, DAILY_TEXT, prompts_json
+def teacher_pages():
+    from prompts_content import TYPES as _PT
+    prose('/my-tasks/', 'My Writing Tasks: Links, Due Dates and Review Progress', 'Your DraftTrail writing tasks in one place: copy the student link again, reuse a task for another class, and see how many files you have checked. Saved on your device, no account.',
+          '<h1>My tasks</h1><p class="lead">Every writing task you set up, with its link, class and due date. Saved on this device only.</p>' + MYTASKS + MYTASKS_TEXT)
+    prose('/daily-write/', 'Daily 5-Minute Writing Prompt: Free Quick Write for Students', 'A new writing prompt every day for elementary, middle and high school. Set a 3, 5 or 10-minute timer, write, and build a writing streak. A ready-made bell-ringer for teachers.',
+          DAILY_HEAD + DAILY.replace('__PROMPTS__', prompts_json(_PT)) + DAILY_TEXT)
+
 if __name__ == '__main__':
-    home(); pages(); guides(); practice(); wtools(); tools_hub(); extras(); print('Built DraftTrail pages')
+    home(); pages(); guides(); practice(); wtools(); tools_hub(); teacher_pages(); extras(); print('Built DraftTrail pages')
 
     # AdSense: no ad code on error, contact and legal pages (no publisher content)
     import re as _re
-    for _p in ('404.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html'):
+    for _p in ('404.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html', 'my-tasks/index.html'):
         _f = os.path.join(PUB, _p)
         if os.path.exists(_f):
             _s = open(_f).read()

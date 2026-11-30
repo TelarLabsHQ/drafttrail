@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--home-domain--><script>(function(){
+var M={"quizpolice.pages.dev":"quizpolice.telarlabs.net","tixward.pages.dev":"tixward.telarlabs.net","drafttrail.pages.dev":"drafttrail.telarlabs.net","drafttrail-c4t.pages.dev":"drafttrail.telarlabs.net","pizarrapad.pages.dev":"pizarrapad.telarlabs.net","telarclips.pages.dev":"clips.telarlabs.net","telar-clips.pages.dev":"clips.telarlabs.net","telarlabs-home.pages.dev":"telarlabs.net","telar-stories.pages.dev":"stories.telarlabs.net"};
+var K=/^(pizarrapad|quizpolice|qp-|tixward|telar-tixward|drafttrail)/,KNOWN=["pizarrapad-images","drafttrail"],to=M[location.hostname];
+function lsKeys(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function dbNames(){if(!window.indexedDB)return Promise.resolve([]);if(indexedDB.databases)return indexedDB.databases().then(function(d){return d.map(function(x){return x.name}).filter(function(n){return K.test(n||"")})},function(){return []});return Promise.resolve([])}
+function dump(name){return new Promise(function(res){var rq=indexedDB.open(name);rq.onerror=function(){res(null)};rq.onsuccess=function(){var db=rq.result,N=[].slice.call(db.objectStoreNames),out=[];if(!N.length){db.close();return res(null)}
+ var tx=db.transaction(N,"readonly");N.forEach(function(n){var os=tx.objectStore(n),s={name:n,keyPath:os.keyPath,autoIncrement:os.autoIncrement,indexes:[].slice.call(os.indexNames).map(function(i){var x=os.index(i);return {name:i,keyPath:x.keyPath,unique:x.unique,multiEntry:x.multiEntry}}),items:[]};out.push(s);
+  var c=os.openCursor();c.onsuccess=function(){var r=c.result;if(r){s.items.push([r.primaryKey,r.value]);r.continue()}}});
+ tx.oncomplete=function(){db.close();res(out.some(function(s){return s.items.length})?{name:name,version:db.version,stores:out}:null)};tx.onerror=function(){res(null)}}})}
+function restore(d){return new Promise(function(res){var mk=function(db){d.stores.forEach(function(s){if(!db.objectStoreNames.contains(s.name)){var os=db.createObjectStore(s.name,s.keyPath==null?{autoIncrement:s.autoIncrement}:{keyPath:s.keyPath,autoIncrement:s.autoIncrement});s.indexes.forEach(function(x){os.createIndex(x.name,x.keyPath,{unique:x.unique,multiEntry:x.multiEntry})})}})};
+ var put=function(db){var N=d.stores.map(function(s){return s.name}).filter(function(n){return db.objectStoreNames.contains(n)});if(!N.length){db.close();return res()}var tx=db.transaction(N,"readwrite");
+  d.stores.forEach(function(s){if(N.indexOf(s.name)<0)return;var os=tx.objectStore(s.name);s.items.forEach(function(it){if(os.keyPath==null)os.put(it[1],it[0]);else os.put(it[1])})});tx.oncomplete=tx.onerror=function(){db.close();res()}};
+ var rq=indexedDB.open(d.name,d.version);rq.onupgradeneeded=function(){mk(rq.result)};rq.onsuccess=function(){put(rq.result)};
+ rq.onerror=function(e){e.preventDefault&&e.preventDefault();var r2=indexedDB.open(d.name);r2.onsuccess=function(){put(r2.result)};r2.onerror=function(){res()}}})}
+// ---- on the new address: receive work moved from an old address
+if(!to){if(/[?&]telar-move=1/.test(location.search)&&window.opener){var OK=Object.keys(M).map(function(h){return location.protocol+"//"+h});
+  addEventListener("message",function(e){if(OK.indexOf(e.origin)<0||!e.data||e.data.t!=="telar-move-data")return;var ls=e.data.ls||{},clash=Object.keys(ls).filter(function(k){var v=null;try{v=localStorage.getItem(k)}catch(x){}return v!==null&&v!==ls[k]});
+   var all=!clash.length||confirm("This new address already has some saved work. Replace it with the work from the old address?\n\nOK = use the old address’s work. Cancel = keep both where possible.");
+   try{Object.keys(ls).forEach(function(k){if(all||localStorage.getItem(k)===null)localStorage.setItem(k,ls[k])})}catch(x){}
+   Promise.all((e.data.idb||[]).map(restore)).then(function(){try{e.source.postMessage({t:"telar-move-done"},e.origin)}catch(x){}location.replace(e.data.path||"/")})});
+  window.opener.postMessage({t:"telar-move-ready"},"*")}return}
+// ---- on an old address
+var url=location.protocol+"//"+to+location.pathname+location.search+location.hash,go=function(){location.replace(url)};
+try{if(localStorage.getItem("telar-moved")){go();return}}catch(e){}
+var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!names.length){go();return}
+ var show=function(){try{if(sessionStorage.getItem("telar-stay"))return}catch(e){}
+  var b=document.createElement("div");b.setAttribute("role","dialog");b.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483646;max-width:560px;margin:0 auto;background:#fff;color:#14181f;border:1px solid #d9dde5;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:16px 18px;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif";
+  b.innerHTML='<b style="font-size:17px">We have a new address: '+to+'</b><p style="margin:6px 0 12px">Your saved work is on this old address. Move it to the new one, so it’s there next time.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="mv" style="background:#1d6b4f;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer">Move my work and go there</button><button data-a="go" style="background:#fff;border:1px solid #c8ccd4;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer">Go without it</button><button data-a="no" style="background:none;border:0;padding:10px 6px;font:inherit;color:#5b6474;cursor:pointer;text-decoration:underline">Not now</button></div><p data-m style="margin:10px 0 0;color:#5b6474;display:none"></p>';
+  document.body.appendChild(b);var msg=function(t){var p=b.querySelector("[data-m]");p.style.display="block";p.textContent=t};
+  b.querySelector('[data-a="no"]').onclick=function(){try{sessionStorage.setItem("telar-stay","1")}catch(e){}b.remove()};
+  b.querySelector('[data-a="go"]').onclick=go;
+  b.querySelector('[data-a="mv"]').onclick=function(){var w=window.open(location.protocol+"//"+to+"/?telar-move=1");if(!w){msg("Your browser blocked the new tab. Allow pop-ups for this site, then try again.");return}msg("Moving your work…");
+   addEventListener("message",function(e){if(e.origin!==location.protocol+"//"+to||!e.data)return;
+    if(e.data.t==="telar-move-ready")Promise.all(names.map(dump)).then(function(idb){w.postMessage({t:"telar-move-data",ls:lsKeys(),idb:idb.filter(Boolean),path:location.pathname+location.search+location.hash},location.protocol+"//"+to)});
+    if(e.data.t==="telar-move-done"){try{localStorage.setItem("telar-moved","1")}catch(x){}msg("✓ Moved. Your work is now at "+to+".");setTimeout(go,1500)}})}};
+ if(document.body)show();else addEventListener("DOMContentLoaded",show)})})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Writing Tasks: Links, Due Dates and Review Progress | DraftTrail</title>
+<meta name="description" content="Your DraftTrail writing tasks in one place: copy the student link again, reuse a task for another class, and see how many files you have checked. Saved on your device, no account.">
+<link rel="canonical" href="https://drafttrail.telarlabs.net/my-tasks/">
+<meta property="og:title" content="My Writing Tasks: Links, Due Dates and Review Progress | DraftTrail"><meta property="og:description" content="Your DraftTrail writing tasks in one place: copy the student link again, reuse a task for another class, and see how many files you have checked. Saved on your device, no account."><meta property="og:url" content="https://drafttrail.telarlabs.net/my-tasks/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#1F3F7A">
+<link rel="preload" href="/assets/fonts/public-sans-400.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/site.css?v=609953a6">
+
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <span class="tl-wrap"><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="20" height="26" rx="3" fill="#1F3F7A"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="23" r="6" fill="#C3303A"/><path d="M21.5 23l1.8 1.8 3.2-3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DraftTrail</span></a><a class="tl-by" href="https://telarlabs.net" title="Telar Labs home"><span>by </span>Telar Labs</a><style>.tl-wrap{display:flex;align-items:center;min-width:0}.tl-by{margin-left:10px;font-size:13px;font-weight:500;line-height:1;color:inherit;opacity:.65;text-decoration:none;white-space:nowrap;flex:none}.tl-by:hover{opacity:1;text-decoration:underline}@media(max-width:560px){.tl-wrap{flex-direction:column;align-items:flex-start}.tl-by{margin:3px 0 0;font-size:11.5px}}</style></span>
+  <nav class="nav"><a class="nav-tools" href="/tools/">🧰 More free tools</a><a href="/how-it-works/">How it works</a><a href="/set-up/">Set up a task</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a></nav>
+  <a class="btn btn-ghost btn-sm" href="/write/">Start writing</a><a class="btn btn-sm" href="/review/">Review files</a>
+</div></header>
+<main>
+<article class="wrap prose"><h1>My tasks</h1><p class="lead">Every writing task you set up, with its link, class and due date. Saved on this device only.</p><div class="mt" id="mt">
+ <div class="mt-head"><a class="btn btn-big" href="/set-up/">+ New writing task</a><a class="btn btn-ghost" href="/review/">Review files</a>
+  <label class="mt-f">Class <select id="mtCls"><option value="">All classes</option></select></label>
+  <label class="mt-f"><input type="checkbox" id="mtOld"> Show finished</label></div>
+ <div id="mtList"></div>
+ <details class="mt-bk"><summary>💾 Backup or move to another computer</summary>
+  <p class="note">Your tasks, review marks and daily writes are saved in this browser only. Download a backup to keep them safe or open them on another computer.</p>
+  <div class="mt-btns"><button type="button" class="btn" id="mtBackup">⬇ Download backup</button><label class="btn btn-ghost">⬆ Restore from a backup file<input type="file" id="mtRestore" accept=".json,application/json" hidden></label><span class="note" id="mtBInfo"></span></div>
+ </details>
+</div>
+<style>
+.mt-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 16px}
+.mt-f{display:flex;gap:6px;align-items:center;font-weight:600;font-size:15px}
+.mt-f select{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit}
+.mt-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px;background:var(--card)}
+.mt-card.old{opacity:.65}
+.mt-top{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.mt-top h3{margin:0;font-size:19px;flex:1 1 300px}
+.mt-pill{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--bg);white-space:nowrap}
+.mt-pill.due{background:#FFF3D6;color:#8A5A00}.mt-pill.late{background:#FDE7E9;color:var(--badge)}.mt-pill.ok{background:#E3F4EA;color:#1D6B40}
+.mt-meta{font-size:14px;color:var(--muted);margin:6px 0 10px}
+.mt-prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 0 12px;max-width:420px}.mt-prog i{display:block;height:100%;background:var(--brand)}
+.mt-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mt-btns .btn,.mt-btns button{font-size:15px}
+.mt-card button.x{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;margin-left:auto}
+.mt-empty{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center}
+.mt-bk{margin-top:22px}.mt-bk summary{cursor:pointer;font-weight:700}
+</style>
+<script>(function(){
+var $=function(i){return document.getElementById(i)};
+function get(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function days(d){if(!d)return null;var a=new Date(d+'T00:00:00'),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)}
+function dueTxt(d){var n=days(d);if(n==null)return'';var f=new Date(d+'T00:00:00').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+ return n<0?['late','Was due '+f]:n===0?['due','Due today']:n===1?['due','Due tomorrow']:n<7?['due','Due '+f]:['','Due '+f]}
+function render(){
+ var L=get('drafttrail-tasks',[]),R=get('drafttrail-review',{}),cls=$('mtCls').value,old=$('mtOld').checked;
+ var C=[];L.forEach(function(t){if(t.cls&&C.indexOf(t.cls)<0)C.push(t.cls)});
+ $('mtCls').innerHTML='<option value="">All classes</option>'+C.map(function(c){return'<option'+(c===cls?' selected':'')+'>'+esc(c)+'</option>'}).join('');
+ var V=L.filter(function(t){return(!cls||t.cls===cls)&&(old||!t.done)});
+ V.sort(function(a,b){var x=days(a.due),y=days(b.due);if(x==null&&y==null)return b.created-a.created;if(x==null)return 1;if(y==null)return-1;return x-y});
+ if(!L.length){$('mtList').innerHTML='<div class="mt-empty"><p><b>No tasks yet.</b></p><p class="note">Each writing task you create on <a href="/set-up/">Set up a task</a> is saved here, with its link, class and due date, so you can share it again, reuse it for another class, and see how many files you’ve checked.</p><a class="btn" href="/set-up/">Create your first task</a></div>';return}
+ if(!V.length){$('mtList').innerHTML='<p class="note">No open tasks'+(cls?' for '+esc(cls):'')+'. Tick “Show finished” to see older ones.</p>';return}
+ $('mtList').innerHTML=V.map(function(t){
+  var r=R[(t.title||'').trim()]||{},names=Object.keys(r),seen=names.length,chk=names.filter(function(n){return r[n].checked}).length,d=dueTxt(t.due);
+  var prog=seen?'<div class="mt-meta">'+chk+' of '+seen+' file'+(seen===1?'':'s')+' checked'+(chk===seen?' ✓':'')+'</div><div class="mt-prog"><i style="width:'+Math.round(chk/seen*100)+'%"></i></div>':'<div class="mt-meta">No files opened yet.</div>';
+  return'<div class="mt-card'+(t.done?' old':'')+'"><div class="mt-top"><h3>'+esc(t.title)+'</h3>'+(t.cls?'<span class="mt-pill">'+esc(t.cls)+'</span>':'')+(d?'<span class="mt-pill '+d[0]+'">'+esc(d[1])+'</span>':'')+(t.done?'<span class="mt-pill ok">Finished</span>':'')+'</div>'
+  +prog+'<div class="mt-btns"><button type="button" class="btn" data-copy="'+t.id+'">Copy student link</button><a class="btn btn-ghost" href="/review/?task='+encodeURIComponent(t.title)+'">Review files</a><a class="btn btn-ghost" href="/set-up/?from='+t.id+'">Reuse for another class</a><button type="button" class="btn btn-ghost" data-done="'+t.id+'">'+(t.done?'Reopen':'Mark finished')+'</button><button type="button" class="x" data-del="'+t.id+'">Delete</button></div></div>'}).join('');
+}
+$('mtList').addEventListener('click',function(e){
+ var b=e.target,L=get('drafttrail-tasks',[]),id=b.dataset.copy||b.dataset.done||b.dataset.del,t=L.filter(function(x){return x.id===id})[0];if(!t)return;
+ if(b.dataset.copy){var done=function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy student link'},2000)};if(navigator.clipboard)navigator.clipboard.writeText(t.link).then(done,function(){prompt('Copy this link:',t.link)});else prompt('Copy this link:',t.link);return}
+ if(b.dataset.done){t.done=!t.done;put('drafttrail-tasks',L);render();return}
+ if(b.dataset.del){if(b.dataset.sure){put('drafttrail-tasks',L.filter(function(x){return x.id!==id}));render()}else{b.dataset.sure=1;b.textContent='Delete? Tap again';setTimeout(function(){if(b.isConnected){b.textContent='Delete';delete b.dataset.sure}},3000)}}
+});
+$('mtCls').onchange=render;$('mtOld').onchange=render;
+$('mtBackup').onclick=function(){var o={app:'DraftTrail',saved:new Date().toISOString(),data:{}};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^drafttrail-/.test(k))o.data[k]=localStorage.getItem(k)}}catch(e){}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='drafttrail-teacher-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();$('mtBInfo').textContent='Backup saved.'};
+$('mtRestore').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(o.app!=='DraftTrail'||!o.data)throw 0;var n=0;for(var k in o.data)if(/^drafttrail-/.test(k)){localStorage.setItem(k,o.data[k]);n++}$('mtBInfo').textContent='Restored '+n+' items.';render()}catch(e){$('mtBInfo').textContent='That file isn’t a DraftTrail backup.'}};r.readAsText(f);this.value=''};
+render();
+})();</script><h2>How My tasks works</h2>
+<ol><li><b>Create a task</b> on <a href="/set-up/">Set up a task</a>. Add the class and due date if you like. It’s saved here automatically.</li>
+<li><b>Share the link</b> with your class, for example in Google Classroom, Messenger or your school LMS. Tap <b>Copy student link</b> to share it again any time.</li>
+<li><b>Review the files:</b> tap <b>Review files</b>, open all the students’ .drafttrail files at once and see the whole class in one table. Tick each file as checked, and this page shows how many are left.</li>
+<li><b>Reuse it next time:</b> teaching the same lesson to another section? <b>Reuse for another class</b> copies the task with its settings, ready for a new class name and due date.</li></ol>
+<h2>Private by design</h2>
+<p>Your tasks and review marks are saved only in this browser. Nothing is uploaded and there’s no account. Students’ writing stays in the files they hand in. To move to another computer, use <b>Download backup</b> and <b>Restore</b>.</p></article>
+</main>
+<footer class="foot"><div class="wrap foot-in">
+  <div><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="20" height="26" rx="3" fill="#1F3F7A"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="23" r="6" fill="#C3303A"/><path d="M21.5 23l1.8 1.8 3.2-3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DraftTrail</span></a><p class="muted">Free writing-process recorder for students and teachers. Part of the Telar Labs teacher tools.</p></div>
+  <div class="foot-cols">
+    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/daily-write/">Daily 5-minute write</a><a href="/my-tasks/">My tasks (teachers)</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
+    <div><h4><a href="https://telarlabs.net" style="color:inherit;margin:0">Telar Labs</a></h4><a href="https://telarlabs.net">Telar Labs home</a><a href="https://telarlabs.net/guides/">Telar Labs guides</a><a href="/about/">About</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a><a href="/contact/">Contact</a></div>
+  </div>
+</div><div class="wrap family"><span class="family-h"><a href="https://telarlabs.net">More from Telar Labs</a>:</span><a class="app-telarclips" href="https://clips.telarlabs.net" title="Free motion backgrounds and illustrated scenes for class videos, greetings and school programs.">Telar Clips</a><a class="app-pizarrapad" href="https://pizarrapad.telarlabs.net" title="Free online whiteboard, blackboard and greenboard for the classroom projector.">PizarraPad</a><a class="app-quizpolice" href="https://quizpolice.telarlabs.net" title="Free quiz monitor that shows you when students leave an online quiz.">QuizPolice</a><a class="app-tixward" href="https://tixward.telarlabs.net" title="Event tickets and free bookings for courts and rooms, paid directly to organizers. Free for most events.">Tixward</a></div><div class="wrap fine">&copy; 2026 Telar Labs.</div></footer>
+</body>
+</html>

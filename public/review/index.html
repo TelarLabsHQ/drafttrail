@@ -52,6 +52,22 @@ var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!name
 .tipcard{padding:16px 18px;margin-top:18px}.tipcard ul{margin:8px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:6px}.tipcard a{color:inherit}.tipcard li a{text-decoration:underline}
 .qlist div{border-left:4px solid #5bbf8a;padding:6px 10px;margin-bottom:8px;font-size:14px}
 </style>
+<style>
+.cvbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.cvtabs{display:flex;gap:6px}.cvtabs .btn[aria-pressed=true]{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.cvbar label{display:flex;gap:6px;align-items:center;font-weight:700}.cvbar select{height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit;max-width:280px}
+.cvbar a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.cvwrap{overflow-x:auto;margin-bottom:16px}
+.cvt{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+.cvt th{text-align:left;font-size:13px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+.cvt th[aria-sort]::after{content:" ▾"}.cvt th[aria-sort=ascending]::after{content:" ▴"}
+.cvt td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.cvt tr:last-child td{border-bottom:0}.cvt tr.done td{opacity:.6}
+.cvt td.n button{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.cvt td .hi{color:var(--pen);font-weight:700}
+.cvt input[type=checkbox]{width:20px;height:20px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:700;margin-top:10px}.chk input{width:20px;height:20px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -66,6 +82,14 @@ var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!name
     <span class="btn pri">Choose files</span>
   </label>
   <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="sampleBtn">Try with two sample essays</button><span class="note" id="loadMsg"></span></div>
+  <div id="cvBar" class="cvbar" hidden>
+    <div class="cvtabs" role="tablist"><button class="btn" id="cvTab" aria-pressed="true">📋 Class table</button><button class="btn" id="rpTab" aria-pressed="false">👤 One student</button></div>
+    <label id="cvTaskRow" hidden>Assignment <select id="cvTask"></select></label>
+    <span class="note" id="cvCount"></span>
+    <button class="btn" id="cvCsv">⬇ Download CSV</button><a class="btn" href="/my-tasks/">🗂 My tasks</a>
+  </div>
+  <section id="classView" class="panel cvwrap" hidden><table class="cvt"><thead><tr><th data-k="name">Student</th><th data-k="w">Words</th><th data-k="active">Active time</th><th data-k="paste">% pasted</th><th data-k="leaves">Left page</th><th data-k="flags">Flags</th><th data-k="checked">Checked</th></tr></thead><tbody id="cvBody"></tbody></table>
+    <p class="note" style="margin:10px 12px">Tap a name to open the full report and replay. Tick <b>Checked</b> when you’ve looked at a file; it’s remembered on this device, and <a href="/my-tasks/">My tasks</a> shows how many are left.</p></section>
   <section id="teacher" class="tgrid" hidden>
     <div class="panel subs" id="subs"><h3>Submissions</h3></div>
     <div class="report" id="report"></div>
@@ -307,6 +331,41 @@ function replayVideo(s){
   raf=requestAnimationFrame(step);
 }
 function stopPlay(){ if(play){cancelAnimationFrame(play); play=null} const b=$('#pbtn'); if(b) b.textContent='Play' }
+// ---- class table, checked marks, CSV (saved per assignment in drafttrail-review on this device)
+const RK='drafttrail-review';
+const rget=()=>{try{return JSON.parse(localStorage.getItem(RK)||'{}')}catch(e){return {}}}, rput=o=>{try{localStorage.setItem(RK,JSON.stringify(o))}catch(e){}};
+const tkey=s=>(s.task||'Untitled assignment').trim();
+function mark(s,field,val){const R=rget(),t=tkey(s);R[t]=R[t]||{};const r=R[t][s.name]=R[t][s.name]||{};if(val)r[field]=Date.now();else delete r[field];rput(R)}
+const isChecked=s=>{const r=(rget()[tkey(s)]||{})[s.name];return !!(r&&r.checked)};
+let view='class', sortK='name', sortDir=1;
+const urlTask=new URLSearchParams(location.search).get('task');
+function tasks(){return [...new Set(subs.map(tkey))]}
+function inView(){const v=$('#cvTask').value;return subs.filter(s=>!v||tkey(s)===v)}
+function rowsData(){return inView().map(s=>{const a=analyze(s.ops);extraFlags(s,a);return {s,name:s.name,w:a.w,active:a.active,paste:a.pastePct,leaves:s.leaves||0,flags:a.flags.length,checked:isChecked(s)?1:0}})}
+function renderClass(){
+  const T=tasks(),cur=$('#cvTask').value;
+  $('#cvTask').innerHTML=(T.length>1?'<option value="">All assignments</option>':'')+T.map(t=>`<option${t===cur||(!cur&&t===urlTask)?' selected':''}>${esc(t)}</option>`).join('');
+  $('#cvTaskRow').hidden=T.length<2;
+  const R=rowsData().sort((x,y)=>{const a=x[sortK],b=y[sortK];return (typeof a==='string'?a.localeCompare(b,undefined,{numeric:true}):a-b)*sortDir});
+  const done=R.filter(r=>r.checked).length, fl=R.filter(r=>r.flags).length;
+  $('#cvCount').textContent=`${R.length} file${R.length===1?'':'s'} · ${done} checked · ${fl} with flags`;
+  document.querySelectorAll('.cvt th').forEach(th=>{if(th.dataset.k===sortK)th.setAttribute('aria-sort',sortDir>0?'ascending':'descending');else th.removeAttribute('aria-sort')});
+  $('#cvBody').innerHTML=R.map(r=>`<tr class="${r.checked?'done':''}"><td class="n"><button data-open="${r.s.id}">${esc(r.name)}</button></td><td>${r.w}</td><td>${mmss(r.active)}</td><td class="${r.paste>=30?'hi':''}">${r.paste}%</td><td class="${r.leaves>=5?'hi':''}">${r.leaves}</td><td>${r.flags?`<span class="tag t-flag">${r.flags} to review</span>`:'<span class="tag t-ok">No flags</span>'}</td><td><input type="checkbox" data-chk="${r.s.id}" ${r.checked?'checked':''} aria-label="Checked ${esc(r.name)}"></td></tr>`).join('');
+}
+function setView(v){view=v;$('#cvTab').setAttribute('aria-pressed',v==='class');$('#rpTab').setAttribute('aria-pressed',v!=='class');$('#classView').hidden=v!=='class';$('#teacher').hidden=v==='class';if(v==='class')renderClass();else{renderSubs();renderReport()}}
+$('#cvTab').onclick=()=>setView('class'); $('#rpTab').onclick=()=>setView('report');
+$('#cvTask').onchange=renderClass;
+document.querySelectorAll('.cvt th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortDir=-sortDir;else{sortK=k;sortDir=k==='name'?1:-1}renderClass()});
+$('#cvBody').addEventListener('click',e=>{const o=e.target.dataset.open;if(o){sel=o;setView('report');window.scrollTo({top:$('#cvBar').offsetTop-10,behavior:'smooth'})}});
+$('#cvBody').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;const s=subs.find(x=>x.id===id);mark(s,'checked',e.target.checked);renderClass()});
+$('#cvCsv').onclick=()=>{const R=rowsData(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Student','Assignment','Words','Active time','% pasted','Times left the page','Flags','Checked'].map(q).join(',')].concat(R.map(r=>{const a=analyze(r.s.ops);extraFlags(r.s,a);return [r.name,tkey(r.s),r.w,mmss(r.active),r.paste,r.leaves,a.flags.join('; ')||'None',r.checked?'Yes':''].map(q).join(',')}));
+  const b=document.createElement('a');b.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));b.download=($('#cvTask').value||'class').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,50)+'-drafttrail.csv';document.body.append(b);b.click();b.remove()};
+const _show=show; show=function(){ subs.forEach(s=>mark(s,'seen',true)); $('#cvBar').hidden=false; if(subs.length<2&&view==='class'&&!$('#classView').dataset.used){view='report'} $('#classView').dataset.used=1; setView(view) };
+const _rr=renderReport; renderReport=function(){ _rr(); const s=subs.find(x=>x.id===sel)||subs[0]; if(!s)return; const h=document.querySelector('.rhead'); if(!h)return;
+  const l=document.createElement('label');l.className='chk';l.innerHTML=`<input type="checkbox" ${isChecked(s)?'checked':''}> Checked`;l.querySelector('input').onchange=e=>{mark(s,'checked',e.target.checked);renderSubs()};h.appendChild(l) };
+if(urlTask){const n=document.createElement('p');n.className='note';n.style.margin='8px 0 0';n.textContent='Assignment: '+urlTask+'. Open the students’ files to see the class table.';$('#loadMsg').parentElement.after(n)}
+
 
 })();
 </script>

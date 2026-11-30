@@ -56,10 +56,12 @@ var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!name
 <main>
 <article class="wrap prose">
 <h1>Set up a writing task</h1>
-<p class="lead">Choose how your students will write. Both are free, and students don't need accounts.</p>
+<p class="note"><a href="/my-tasks/">🗂 My tasks</a>: see every task you’ve made, share links again and track your review progress.</p><p class="lead">Choose how your students will write. Both are free, and students don't need accounts.</p>
 <style>#su [hidden]{display:none!important}#su .field{display:flex;flex-direction:column;gap:6px;font-weight:600}#su input#suTask,#su input#suLink{width:100%;min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400;box-sizing:border-box}#su fieldset{min-width:0}#su select,#su textarea{width:100%;box-sizing:border-box;max-width:100%}#su{background:#fff;border:1px solid #e2e6ee;border-radius:14px;padding:18px}</style>
 <form id="su" class="panel pad" style="display:flex;flex-direction:column;gap:14px;max-width:720px">
   <label class="field"><span>Assignment</span><input id="suTask" maxlength="140" placeholder="e.g. Short answer: Why do leaves change color?" required></label>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><label class="field"><span>Class <span class="note">(optional)</span></span><input id="suCls" maxlength="40" list="suClsList" placeholder="e.g. Grade 8 Mabini" style="min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400"><datalist id="suClsList"></datalist></label>
+  <label class="field"><span>Due <span class="note">(optional)</span></span><input id="suDue" type="date" style="min-height:46px;border-radius:10px;border:1px solid #c9cfdb;padding:0 12px;font:inherit;font-weight:400"></label></div>
   <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:0">
     <legend><b>How will students write?</b></legend>
     <label style="display:flex;gap:10px;align-items:flex-start"><input type="radio" name="mode" value="own" checked style="margin-top:5px"><span><b>On their own: homework, or class without live monitoring</b><br><span class="note">Students get a link, write, and hand in a .drafttrail file. Nothing is uploaded. You review the files afterwards.</span></span></label>
@@ -78,7 +80,8 @@ var ls=lsKeys();dbNames().then(function(names){if(!Object.keys(ls).length&&!name
   <div id="suOut" hidden style="display:flex;flex-direction:column;gap:8px">
     <b>Share this link with your students:</b>
     <input id="suLink" readonly style="min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font:inherit">
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="suCopy">Copy link</button><a class="btn btn-ghost" href="/review/">Open the review page</a></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="suCopy">Copy link</button><a class="btn btn-ghost" href="/my-tasks/">🗂 See it in My tasks</a><a class="btn btn-ghost" href="/review/">Open the review page</a></div>
+    <span class="note" id="suSaved"></span>
     <span class="note">Ask students to hand in the .drafttrail file with their work, for example in Google Classroom.</span>
   </div>
 </form>
@@ -96,7 +99,15 @@ $('#su').onsubmit=e=>{e.preventDefault();const t=$('#suTask').value.trim();if(!t
  const q=new URLSearchParams({task:t}); if($('#suRules').checked) q.set('rules','1');
  if($('#suStyle').value) q.set('style',$('#suStyle').value); if(parseInt($('#suWords').value)>0) q.set('words',parseInt($('#suWords').value));
  const sec=$('#suSecT').value==='custom'?$('#suSec').value.split('\n').map(x=>x.trim()).filter(Boolean).join('|'):$('#suSecT').value; if(sec) q.set('sections',sec);
- const u=location.origin+'/write/?'+q.toString();$('#suLink').value=u;$('#suOut').hidden=false;$('#suLink').select();};
+ const u=location.origin+'/write/?'+q.toString();$('#suLink').value=u;$('#suOut').hidden=false;$('#suLink').select();
+ try{const L=JSON.parse(localStorage.getItem('drafttrail-tasks')||'[]'),cls=$('#suCls').value.trim(),due=$('#suDue').value,ex=L.find(x=>x.link===u&&(x.cls||'')===cls);
+  if(ex){ex.due=due||ex.due}else L.unshift({id:'t'+Date.now().toString(36),title:t,cls:cls,due:due,link:u,created:Date.now()});
+  localStorage.setItem('drafttrail-tasks',JSON.stringify(L));$('#suSaved').textContent='Saved to My tasks on this device.'}catch(e){}};
+try{const L=JSON.parse(localStorage.getItem('drafttrail-tasks')||'[]');$('#suClsList').innerHTML=[...new Set(L.map(x=>x.cls).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
+ const from=new URLSearchParams(location.search).get('from'),x=from&&L.find(y=>y.id===from);
+ if(x){const q=new URL(x.link).searchParams;$('#suTask').value=x.title;$('#suRules').checked=q.has('rules');if(q.get('style'))$('#suStyle').value=q.get('style');if(q.get('words'))$('#suWords').value=q.get('words');
+  const sec=q.get('sections');if(sec){const o=[...$('#suSecT').options].find(o=>o.value===sec);if(o)$('#suSecT').value=sec;else{$('#suSecT').value='custom';$('#suSecRow').hidden=false;$('#suSec').value=sec.split('|').join('\n')}}
+  $('#suCls').value='';$('#suCls').focus();$('#suCls').placeholder='Which class is this for?'}}catch(e){}
 $('#suCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#suLink').value);$('#suCopy').textContent='Copied ✓'}catch(e){$('#suLink').select()}setTimeout(()=>$('#suCopy').textContent='Copy link',2000)};
 })();
 </script></article>
@@ -104,7 +115,7 @@ $('#suCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#suLin
 <footer class="foot"><div class="wrap foot-in">
   <div><a class="logo" href="/"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="20" height="26" rx="3" fill="#1F3F7A"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="23" r="6" fill="#C3303A"/><path d="M21.5 23l1.8 1.8 3.2-3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DraftTrail</span></a><p class="muted">Free writing-process recorder for students and teachers. Part of the Telar Labs teacher tools.</p></div>
   <div class="foot-cols">
-    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
+    <div><h4>Use it</h4><a href="/write/">Start writing</a><a href="/daily-write/">Daily 5-minute write</a><a href="/my-tasks/">My tasks (teachers)</a><a href="/review/">Review .drafttrail files</a><a href="/how-it-works/">How it works</a><a href="/for-teachers/">For teachers</a><a href="/guides/">Guides</a><a href="/tools/">More free tools</a><a href="/prompts/">Writing prompts</a><a href="/tools/word-counter/">Word counter</a><a href="/tools/readability-checker/">Readability checker</a><a href="/tools/typing-test/">Typing speed test</a><a href="/practice/word-choice/">Word Choice Check</a><a href="/faq/">FAQ</a></div>
     <div><h4><a href="https://telarlabs.net" style="color:inherit;margin:0">Telar Labs</a></h4><a href="https://telarlabs.net">Telar Labs home</a><a href="https://telarlabs.net/guides/">Telar Labs guides</a><a href="/about/">About</a><a href="/privacy/">Privacy policy</a><a href="/terms/">Terms of use</a><a href="/contact/">Contact</a></div>
   </div>
 </div><div class="wrap family"><span class="family-h"><a href="https://telarlabs.net">More from Telar Labs</a>:</span><a class="app-telarclips" href="https://clips.telarlabs.net" title="Free motion backgrounds and illustrated scenes for class videos, greetings and school programs.">Telar Clips</a><a class="app-pizarrapad" href="https://pizarrapad.telarlabs.net" title="Free online whiteboard, blackboard and greenboard for the classroom projector.">PizarraPad</a><a class="app-quizpolice" href="https://quizpolice.telarlabs.net" title="Free quiz monitor that shows you when students leave an online quiz.">QuizPolice</a><a class="app-tixward" href="https://tixward.telarlabs.net" title="Event tickets and free bookings for courts and rooms, paid directly to organizers. Free for most events.">Tixward</a></div><div class="wrap fine">&copy; 2026 Telar Labs.</div></footer>
