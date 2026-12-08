@@ -270,7 +270,7 @@ def pages():
 
 def extras():
     open(os.path.join(PUB, 'favicon.svg'), 'w').write(LOGO.replace('class="logo-mark" ', 'xmlns="http://www.w3.org/2000/svg" '))
-    urls = ['/', '/daily-write/', '/how-it-works/', '/set-up/', '/for-teachers/', '/faq/', '/guides/'] + [f'/guides/{g["slug"]}/' for g in GUIDES] + ['/practice/word-choice/', '/tools/word-counter/', '/tools/readability-checker/', '/tools/typing-test/', '/tools/', '/prompts/'] + [f'/prompts/{t["slug"]}/' for t in PTYPES] + ['/about/', '/privacy/', '/terms/', '/contact/']
+    urls = ['/', '/daily-write/', '/how-it-works/', '/set-up/', '/for-teachers/', '/faq/', '/guides/'] + [f'/guides/{g["slug"]}/' for g in GUIDES] + ['/practice/word-choice/', '/tools/word-counter/', '/tools/readability-checker/', '/tools/typing-test/', '/tools/thesis-statement-builder/', '/tools/essay-outline-maker/', '/tools/', '/prompts/'] + [f'/prompts/{t["slug"]}/' for t in PTYPES] + ['/about/', '/privacy/', '/terms/', '/contact/']
     open(os.path.join(PUB, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{URL}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     open(os.path.join(PUB, 'robots.txt'), 'w').write(f'User-agent: *\nDisallow: /write/\nDisallow: /review/\nDisallow: /cdn-cgi/\n\nUser-agent: Mediapartners-Google\nAllow: /\n\nSitemap: {URL}/sitemap.xml\n')
     if CFG['adsense_client']:
@@ -281,6 +281,8 @@ def extras():
 # ---------------------------------------------------------------- help guides (content pages)
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guides_content import GUIDES, LEAD as GUIDES_LEAD
+from dt_more import GUIDES_MORE, TOOLS_MORE as _DTM, TILES_MORE
+GUIDES = GUIDES + GUIDES_MORE
 GUIDE_STYLE = ('<style>.glist{list-style:none;padding:0;display:flex;flex-direction:column;gap:14px}.glist li{border:1px solid var(--line);border-radius:12px;padding:14px 16px}'
                '.glist a{font-weight:700}.glist p{margin:6px 0 0}.gmeta{font-size:14px;margin:0 0 6px}</style>')
 def guides():
@@ -304,7 +306,7 @@ def practice():
 import urllib.parse as _up
 from writing_tools import TOOLS as WTOOLS, CSS as WCSS
 from typing_test import TOOL as _TT
-WTOOLS = WTOOLS + [_TT]
+WTOOLS = WTOOLS + [_TT] + _DTM
 from prompts_content import TYPES as PTYPES, HUB_INTRO, HUB_TEXT
 PT_CSS = ('<style>.ptable{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 18px}.ptable th,.ptable td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}'
           '.ptable th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}'
@@ -317,6 +319,7 @@ TILES = [('✏️', 'Daily 5-minute write', '/daily-write/', 'A new writing prom
          ('⌨️', 'Typing speed test', '/tools/typing-test/', 'Check your words per minute and accuracy in 15 seconds to 2 minutes, then challenge a friend.', ''),
          ('🔢', 'Word counter', '/tools/word-counter/', 'Count words, characters, sentences and paragraphs, with reading and speaking time.', ''),
          ('📖', 'Readability checker', '/tools/readability-checker/', 'See the grade level of your writing and spot long, hard sentences.', ''),
+         *TILES_MORE,
          ('🎯', 'Word Choice Check', '/practice/word-choice/', 'A quick game for commonly confused words: affect or effect, fewer or less and more.', 'Game'),
          ('💡', 'Writing prompts', '/prompts/', 'Over 100 prompts by grade and type. Tap one and start writing in DraftTrail.', ''),
          ('✍️', 'DraftTrail writing recorder', '/write/', 'Write and hand in a file that shows how your writing was made, step by step.', '')]
@@ -324,7 +327,7 @@ def tiles_html():
     return '<div class="ttiles">' + ''.join(f'<a href="{u}"><span class="ti">{i}</span>' + (f'<em>{E(t)}</em>' if t else '') + f'<b>{E(n)}</b><span class="d">{E(d)}</span></a>' for i, n, u, d, t in TILES) + '</div>'
 def tools_hub():
     prose('/tools/', 'Free Writing Tools for Students and Teachers: Typing Test, Word Counter and More',
-          'Free tools for students and teachers: typing speed test, word counter, readability checker, Word Choice Check game and 100+ writing prompts. No sign-up, nothing uploaded.',
+          'Free tools for students and teachers: thesis statement builder, essay outline maker, typing speed test, word counter, readability checker, Word Choice Check game and 100+ writing prompts. No sign-up, nothing uploaded.',
           '<h1>More free tools</h1><p class="lead">Free tools for writing class. They work in the browser with no sign-up, and nothing you type is uploaded.</p>' + tiles_html() +
           '<h2>For teachers</h2><p>Every tool works on a projector and on students’ phones. Share a tool’s link with your class: the typing test and Word Choice Check have a <b>Challenge a friend</b> link so the whole class gets the same test.</p>'
           '<p>More free classroom tools from Telar Labs: a <a href="https://pizarrapad.telarlabs.net/tools/">classroom timer, spinner wheel and name picker</a> on PizarraPad, and a <a href="https://quizpolice.telarlabs.net/tools/">grade calculator and flash card maker</a> on QuizPolice.</p>')
