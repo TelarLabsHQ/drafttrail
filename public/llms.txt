@@ -1,0 +1,50 @@
+# DraftTrail
+
+> A free writing-process recorder: students write in DraftTrail and hand in a file that replays how their writing was made, so teachers can see real student work without an AI detector. Also free writing tools (thesis statement builder, essay outline maker, word counter, readability checker, typing test), 100+ writing prompts and guides on AI and student writing.
+
+DraftTrail is free to use, with no sign-up, and works in any web browser on phones and computers. It is made by Telar Labs (https://telarlabs.net), a small independent studio.
+
+## Tools
+
+- [Word Choice Check: Commonly Confused Words Quiz Game](https://drafttrail.telarlabs.net/practice/word-choice/): A free game for students: affect or effect, fewer or less, its or it’s and more. Practice commonly confused words, with a quick guide to each pair.
+- [Word Counter: Count Words, Characters and Reading Time](https://drafttrail.telarlabs.net/tools/word-counter/): A free word counter: words, characters, sentences, paragraphs, reading and speaking time, plus a word goal. Private: your text never leaves your browser.
+- [Readability Checker: Grade Level and Long Sentences](https://drafttrail.telarlabs.net/tools/readability-checker/): Check the reading level of your writing with Flesch–Kincaid grade level and reading ease, and see long sentences highlighted. Free and private.
+- [Typing Speed Test: Free WPM and Accuracy Test (1 Minute)](https://drafttrail.telarlabs.net/tools/typing-test/): Take a free typing speed test: 15 seconds to 2 minutes, common words, sentences or your own text. See your WPM, accuracy and best score, and challenge a friend. No sign-up.
+- [Thesis Statement Builder: Free Thesis Statement Maker (No AI)](https://drafttrail.telarlabs.net/tools/thesis-statement-builder/): A free thesis statement builder for students: choose argument, informative, analysis or compare and contrast, add your topic, position and reasons, and get a clear thesis with tips. No AI, nothing uploaded.
+- [Essay Outline Maker: Free Five-Paragraph Essay Outline Template](https://drafttrail.telarlabs.net/tools/essay-outline-maker/): A free essay outline maker: plan your introduction, body paragraphs and conclusion, with word counts for each part. Copy, print, or start writing in DraftTrail. Saved in your browser, no AI.
+- [Narrative Writing Prompts for Every Grade](https://drafttrail.telarlabs.net/prompts/narrative/): Free narrative writing prompts for elementary, middle and high school, with tips for writing a strong story. Open any prompt and start writing in one tap.
+- [Persuasive Writing Prompts with Tips](https://drafttrail.telarlabs.net/prompts/persuasive/): Free persuasive and argumentative writing prompts for every grade, plus a simple structure for a convincing essay. Start writing any prompt in one tap.
+- [Opinion Writing Prompts for Kids and Teens](https://drafttrail.telarlabs.net/prompts/opinion/): Free opinion writing prompts for elementary, middle and high school students, with a simple opinion paragraph structure. Start writing any prompt in one tap.
+- [Informative and Expository Writing Prompts](https://drafttrail.telarlabs.net/prompts/informative/): Free informative (expository) writing prompts for every grade, with tips for clear explanations. Open any prompt and start writing in one tap.
+- [Descriptive Writing Prompts: Paint a Picture with Words](https://drafttrail.telarlabs.net/prompts/descriptive/): Free descriptive writing prompts for every grade, with tips for using the five senses. Start writing any prompt in one tap.
+- [Journal and Reflective Writing Prompts for Students](https://drafttrail.telarlabs.net/prompts/reflective/): Free journal and reflective writing prompts for students of every age: goals, gratitude, learning and growth. Start writing any prompt in one tap.
+
+## Guides
+
+- [How to Check if a Student Used AI, Without an AI Detector](https://drafttrail.telarlabs.net/guides/check-student-writing-without-ai-detector/): AI detectors guess, and sometimes accuse honest students. Here are fairer ways to check student writing: process evidence, conversation, sources and assignment design.
+- [How to Use Google Docs Version History to Check Student Writing](https://drafttrail.telarlabs.net/guides/google-docs-version-history-student-writing/): Step by step: open version history on a student’s Google Doc, read what it shows, spot pasted blocks, and understand its limits compared with a writing-process recorder.
+- [How to Run an In-Class Writing Task on Students’ Phones](https://drafttrail.telarlabs.net/guides/in-class-writing-on-phones/): A step-by-step plan for short answers and essays written in class on phones: setting up a live DraftTrail task, prompts that suit phones, timing, and reviewing the essays.
+- [You Think a Student Used ChatGPT. What Now? A Fair, Step-by-Step Approach](https://drafttrail.telarlabs.net/guides/student-used-chatgpt-what-to-do/): What to do when you suspect a student used AI on an essay: gather fair evidence, talk to the student without accusing, and decide on a response that helps them learn.
+- [Classroom AI Policy Template: What Students May and May Not Use AI For (Free, Editable)](https://drafttrail.telarlabs.net/guides/classroom-ai-policy-template/): A free classroom AI policy template for teachers, with three levels (no AI, AI to support, AI as a tool), wording you can copy, and tips for explaining it to students and parents.
+- [How to Design Writing Assignments AI Can’t Easily Do: 10 Ideas for Teachers](https://drafttrail.telarlabs.net/guides/ai-resistant-writing-assignments/): Ten practical ways to design essays and writing tasks that students can’t simply hand to ChatGPT: personal and local topics, in-class drafting, process grading, and more.
+
+## Pages
+
+- [Daily 5-Minute Writing Prompt: Free Quick Write for Students](https://drafttrail.telarlabs.net/daily-write/): A new writing prompt every day for elementary, middle and high school. Set a 3, 5 or 10-minute timer, write, and build a writing streak. A ready-made bell-ringer for teachers.
+- [How DraftTrail Works](https://drafttrail.telarlabs.net/how-it-works/): What DraftTrail records, what the flags mean, and what it cannot see.
+- [Set Up a Writing Task](https://drafttrail.telarlabs.net/set-up/): Create a DraftTrail writing link for homework, or a live in-class writing task with exit monitoring through QuizPolice.
+- [Using DraftTrail with Your Class](https://drafttrail.telarlabs.net/for-teachers/): Step-by-step guide for teachers: assigning writing with DraftTrail and reviewing the files in Google Classroom.
+- [Frequently Asked Questions](https://drafttrail.telarlabs.net/faq/): Answers to common questions about DraftTrail.
+- [DraftTrail Guides for Teachers](https://drafttrail.telarlabs.net/guides/): Practical guides for checking student writing fairly in the age of AI, and for running writing tasks in class.
+- [Free Writing Tools for Students and Teachers: Typing Test, Word Counter and More](https://drafttrail.telarlabs.net/tools/): Free tools for students and teachers: thesis statement builder, essay outline maker, typing speed test, word counter, readability checker, Word Choice Check game and 100+ writing prompts. No sign-up, nothing uploaded.
+- [Writing Prompts for Students: 100+ Free Prompts by Grade](https://drafttrail.telarlabs.net/prompts/): Over 100 free writing prompts for elementary, middle and high school: narrative, persuasive, opinion, informative, descriptive and journal. Start writing in one tap.
+- [About](https://drafttrail.telarlabs.net/about/): About DraftTrail, the free writing-process recorder, by Telar Labs.
+
+## Other free tools from Telar Labs
+
+- [Telar Labs](https://telarlabs.net): Free tools and guides for teachers, schools and organizers.
+- [QuizPolice](https://quizpolice.telarlabs.net): Free quiz monitoring: see when students leave a Google Forms, Microsoft Forms or Wayground quiz. Plus grade tools and practice games.
+- [PizarraPad](https://pizarrapad.telarlabs.net): Free online whiteboard for the classroom projector, with classroom tools: timer, spinner wheel, name picker, group maker, scoreboard.
+- [Tixward](https://tixward.telarlabs.net): Free event tickets, bookings, donation and collection pages, plus free school and event tools: scoresheets, certificates, raffles, Secret Santa.
+- [Telar Clips](https://clips.telarlabs.net): Free motion backgrounds, illustrated scenes and green screens for videos, programs and greetings.
+- [Telar Stories](https://stories.telarlabs.net): Free narrated picture-book story videos for kids, with printable activity sheets.
